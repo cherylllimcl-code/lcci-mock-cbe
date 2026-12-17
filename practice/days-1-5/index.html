@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bookkeeping Practice Studio - IAB LCCI Level 1, Days 1 to 5</title>
+<style>
+  :root{
+    --paper:#F2F5F3; --ink:#15314B; --rule:#C6D6DE; --soft:#5B7183;
+    --debit:#1F4E79; --credit:#8A1F1F; --right:#1E6B4F; --wrong:#A6362B;
+    --panel:#FFFFFF; --shade:#E8EEF0;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *,*::before,*::after{box-sizing:inherit}
+  html{scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  h1,h2,h3,.fig{font-family:Georgia,"Times New Roman",serif}
+  .wrap{display:flex; min-height:100vh; align-items:stretch}
+
+  /* Left rail */
+  .rail{
+    width:272px; flex:none; background:var(--ink); color:#EAF0F3;
+    padding:22px 0 30px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .rail h1{font-size:19px; line-height:1.25; margin:0 20px 4px; color:#fff; font-weight:600}
+  .rail .sub{margin:0 20px 20px; font-size:12.5px; color:#9DB3C2}
+  .navbtn{
+    display:block; width:100%; text-align:left; background:none; border:0; cursor:pointer;
+    color:#D7E2E9; padding:11px 20px; font-size:14px; border-left:4px solid transparent;
+    display:flex; justify-content:space-between; gap:8px; align-items:baseline;
+  }
+  .navbtn:hover{background:#1D4062}
+  .navbtn[aria-current="true"]{background:#1D4062; border-left-color:#8FC7E8; color:#fff}
+  .navbtn .sc{font-family:Georgia,serif; font-size:12.5px; color:#8FC7E8; white-space:nowrap}
+  .navbtn:focus-visible{outline:2px solid #8FC7E8; outline-offset:-2px}
+  .railnote{margin:18px 20px 0; font-size:12px; color:#8FA4B4; line-height:1.45; border-top:1px solid #2A4A68; padding-top:14px}
+
+  /* Main */
+  main{flex:1; min-width:0; padding:30px 34px 70px; max-width:1000px}
+  .eyebrow{font-size:13px; color:var(--soft); margin:0 0 4px}
+  h2{font-size:27px; margin:0 0 6px; font-weight:600}
+  .lede{margin:0 0 20px; color:#3C566B; max-width:68ch}
+  .instr{background:var(--shade); border-left:4px solid var(--debit); padding:11px 15px; margin:0 0 20px; font-size:14.5px; max-width:78ch}
+
+  table{border-collapse:collapse; width:100%; background:var(--panel); margin-bottom:18px}
+  caption{text-align:left; font-weight:600; padding:0 0 7px; font-size:15px}
+  th,td{border:1px solid var(--rule); padding:8px 10px; text-align:left; vertical-align:middle; font-size:14.5px}
+  thead th{background:var(--shade); font-weight:600}
+  td.num,th.num{text-align:right; font-family:Georgia,serif; font-variant-numeric:tabular-nums}
+  tr.ok td{background:#EDF6F1}
+  tr.no td{background:#FBEEEC}
+
+  select,input[type=text],input[type=number]{
+    font:14.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:5px 7px; border:1px solid #9FB4C1; border-radius:3px; background:#fff; color:var(--ink); width:100%;
+  }
+  input.num{text-align:right; font-family:Georgia,serif; font-variant-numeric:tabular-nums}
+  select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--debit); outline-offset:1px}
+  .dr{color:var(--debit); font-weight:600}
+  .cr{color:var(--credit); font-weight:600}
+
+  .btn{
+    font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--ink); color:#fff; border:0; padding:9px 17px; border-radius:3px; cursor:pointer;
+  }
+  .btn:hover{background:#1D4062}
+  .btn.ghost{background:none; color:var(--ink); border:1px solid #9FB4C1}
+  .btn.ghost:hover{background:var(--shade)}
+  .bar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:4px 0 16px}
+
+  .verdict{margin:0 0 14px; font-size:15px; padding:10px 14px; border-radius:3px; display:none}
+  .verdict.show{display:block}
+  .verdict.good{background:#E6F2EC; border-left:4px solid var(--right)}
+  .verdict.bad{background:#FAEDEB; border-left:4px solid var(--wrong)}
+  .fb{display:block; font-size:13px; margin-top:3px; color:#3C566B}
+  .fb.bad{color:var(--wrong)}
+
+  /* Totals bar: the one bold element */
+  .totals{
+    position:sticky; bottom:0; margin:16px 0 0; background:var(--ink); color:#fff;
+    display:flex; gap:26px; justify-content:flex-end; align-items:baseline; padding:13px 20px;
+    font-family:Georgia,serif; font-size:19px; font-variant-numeric:tabular-nums; border-radius:3px;
+    transition:background .25s ease;
+  }
+  .totals.agree{background:var(--right)}
+  .totals .lbl{font-family:inherit; font-size:12px; color:#A9BDCB; display:block; text-align:right}
+  .totals.agree .lbl{color:#CDE8DB}
+  .totals .msg{margin-right:auto; font-size:14px; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; color:#CDE1EC}
+  .totals.agree .msg{color:#E4F3EB}
+
+  .quizq{border:1px solid var(--rule); background:var(--panel); padding:14px 16px; margin-bottom:12px}
+  .quizq p{margin:0 0 9px; font-size:15px}
+  .opt{display:block; padding:4px 0; font-size:14.5px; cursor:pointer}
+  .opt input{margin-right:8px; width:auto}
+  .timer{font-family:Georgia,serif; font-size:21px; font-variant-numeric:tabular-nums}
+  .timer.low{color:var(--wrong)}
+  .scorebig{font-family:Georgia,serif; font-size:40px; margin:6px 0}
+
+  @media (max-width:880px){
+    .wrap{flex-direction:column}
+    .rail{width:auto; height:auto; position:static; padding-bottom:14px}
+    .rail h1{font-size:17px}
+    main{padding:22px 16px 60px}
+    table, thead, tbody, tr, td, th{display:block}
+    thead{display:none}
+    tr{border:1px solid var(--rule); margin-bottom:10px; background:var(--panel)}
+    td{border:0; border-bottom:1px solid var(--rule)}
+    td::before{content:attr(data-l); display:block; font-size:12px; color:var(--soft); margin-bottom:3px}
+    td.num,input.num{text-align:left}
+    .totals{flex-wrap:wrap; gap:14px; font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  :root:not([data-theme="light"]){}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){--paper:#101E29; --panel:#162734; --shade:#1C3444; --ink:#E7EFF4; --rule:#2F4C60; --soft:#9DB3C2; --debit:#7FB6E0; --credit:#E6908A; --right:#6CC79C; --wrong:#E6908A}
+    :root:not([data-theme="light"]) body{background:var(--paper); color:var(--ink)}
+    :root:not([data-theme="light"]) .rail{background:#0A1721}
+    :root:not([data-theme="light"]) .totals{background:#0A1721}
+    :root:not([data-theme="light"]) select,:root:not([data-theme="light"]) input{background:#0E1C26; color:var(--ink); border-color:#3C5B70}
+    :root:not([data-theme="light"]) .btn{background:#24455C}
+    :root:not([data-theme="light"]) tr.ok td{background:#15352A}
+    :root:not([data-theme="light"]) tr.no td{background:#3A2220}
+    :root:not([data-theme="light"]) .verdict.good{background:#15352A}
+    :root:not([data-theme="light"]) .verdict.bad{background:#3A2220}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="rail" aria-label="Activities">
+    <h1>Bookkeeping Practice Studio</h1>
+    <p class="sub">IAB LCCI Level 1 Certificate in Bookkeeping, Days 1 to 5</p>
+    <div id="nav"></div>
+    <p class="railnote">Works without an internet connection. Nothing you type is sent anywhere or stored; closing the page clears your answers.</p>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+/* ============================ DATA ============================
+   All figures match the printed module materials and have been
+   independently recalculated.                                   */
+
+const ACCOUNTS = ["Bank","Cash","Capital","Drawings","Purchases","Sales","Trade receivables","Trade payables","Other payables","Motor vehicles","Office equipment","Rent","Wages","Electricity","Loan","Commission received","Discount allowed","Discount received","Purchases returns"];
+
+const ACT = {};
+
+/* ---------- Day 1: concepts + debit/credit ---------- */
+ACT.d1 = {
+  day:"Day 1", title:"Concepts and the debit and credit rule",
+  lede:"Two drills from Module 1. Work alone for the first pass, then compare with the person next to you before checking.",
+  instr:"Part A: choose the concept each situation illustrates. Part B: choose the account debited and the account credited. Check your answers only when every row is filled.",
+  parts:[
+    { kind:"select", title:"Part A: which concept applies?", pts:1,
+      options:["Accruals","Business entity","Consistency","Going concern","Materiality","Prudence","Realisation"],
+      rows:[
+        ["Office equipment is shown at cost less depreciation, not at the price it would fetch if the business closed.","Going concern","The business is assumed to continue trading, so assets are valued on the basis of continued use."],
+        ["Commission earned in December but received in January is included in December's income.","Accruals","Income is recorded in the period it is earned, not when the cash arrives."],
+        ["A box of paper clips costing RM6 is charged as an expense immediately.","Materiality","The amount is too small to influence any user's decision, so the simplest treatment is used."],
+        ["The owner's personal car loan is not recorded in the business books.","Business entity","The business is recorded separately from its owner."],
+        ["Inventory is valued at the lower of cost and net realisable value every year.","Consistency","The same method is applied from one period to the next so results stay comparable."],
+        ["A sale is recorded when goods are delivered, not when the order is received.","Realisation","Revenue is recognised only once it has been earned."],
+        ["Inventory that may be damaged is written down now, not when it is eventually sold.","Prudence","Losses are recognised as soon as they are foreseen; assets are not overstated."]
+      ]},
+    { kind:"drcr", title:"Part B: which account is debited, which is credited?", pts:2, options:ACCOUNTS,
+      rows:[
+        ["Bought goods for resale, RM850, paying cash","Purchases","Cash","Purchases increases (expense type, debit); cash decreases (asset, credit)."],
+        ["Paid electricity of RM310 by cheque","Electricity","Bank","An expense increases; the bank asset decreases."],
+        ["Received commission of RM400 by cheque","Bank","Commission received","The bank asset increases; income is credited."],
+        ["The owner took goods costing RM250 for personal use","Drawings","Purchases","The goods are not sold, so Purchases is reduced; drawings reduce capital."],
+        ["Bought a delivery van on credit from a motor dealer, RM48,000","Motor vehicles","Other payables","The van is not goods for resale, so the creditor is an other payable, not a trade payable."],
+        ["A debtor paid RM1,200 by cheque","Bank","Trade receivables","The bank increases; the amount owed by the customer falls."],
+        ["Paid wages of RM700 in cash","Wages","Cash","An expense increases; cash decreases."],
+        ["The owner paid RM5,000 of personal savings into the business bank account","Bank","Capital","The bank increases; the amount the business owes its owner increases."]
+      ]}
+  ]
+};
+
+/* ---------- Day 2: trial balance builder ---------- */
+ACT.d2 = {
+  day:"Day 2", title:"Trial balance builder",
+  lede:"Balances from the books of Sri Murni Trading at 31 December. Place each one in the correct column, then work out the missing capital figure.",
+  instr:"Choose Debit or Credit for every balance. The bar at the foot of the screen shows your running totals and turns green when the two sides agree. Capital is the missing figure: enter it once the other balances are placed.",
+  kind:"tb",
+  rows:[
+    ["Premises",30000,"Dr"],["Motor van",12000,"Dr"],["Inventory at 1 January",3500,"Dr"],
+    ["Purchases",22000,"Dr"],["Sales",36500,"Cr"],["Trade receivables",4800,"Dr"],
+    ["Trade payables",3900,"Cr"],["Bank overdraft",1700,"Cr"],["Cash",600,"Dr"],
+    ["Wages",5200,"Dr"],["Rent",2400,"Dr"],["Electricity",900,"Dr"],
+    ["Drawings",3600,"Dr"],["Bank loan (repayable in 5 years)",5000,"Cr"],["Commission received",1300,"Cr"]
+  ],
+  capital:36600, capitalSide:"Cr", target:85000,
+  hint:"A bank overdraft is money owed to the bank, so it belongs on the credit side. Drawings reduce capital but sit on the debit side."
+};
+
+/* ---------- Day 3: discounts and the day book ---------- */
+ACT.d3 = {
+  day:"Day 3", title:"Discounts and the purchases day book",
+  lede:"Kedai Buku Ilmu, March. Three of these five documents belong in the Purchases Day Book. Find them, and enter the correct net amounts.",
+  instr:"For each document choose where it is recorded. Where it belongs in the Purchases Day Book, enter the net amount after trade discount. Leave the amount blank for anything excluded.",
+  kind:"daybook",
+  options:["Purchases Day Book","Cash book","Journal (non-current asset)"],
+  rows:[
+    ["2 Mar","Invoice P-201, Pena Supplies: books, list RM1,500, trade discount 10%","Purchases Day Book",1350,"RM1,500 x 90% = RM1,350. Record net of trade discount, never at list price."],
+    ["6 Mar","Bought stationery for resale from Kertas Mart, RM600, paid in cash","Cash book",null,"A cash purchase never enters the Purchases Day Book, which records credit purchases only."],
+    ["9 Mar","Invoice P-219, Pena Supplies: books, list RM2,200, trade discount 10%","Purchases Day Book",1980,"RM2,200 x 90% = RM1,980."],
+    ["14 Mar","Invoice OP-77, Office Pro: a photocopier for use in the shop, RM3,800, on credit","Journal (non-current asset)",null,"A non-current asset bought on credit goes through the journal, not the Purchases Day Book."],
+    ["20 Mar","Invoice G-540, Global Books: books, list RM4,000, trade discount 25%","Purchases Day Book",3000,"RM4,000 x 75% = RM3,000."]
+  ],
+  totalLabel:"Purchases Day Book total, debited to the Purchases account", total:6330
+};
+
+/* ---------- Day 4: petty cash + control account ---------- */
+ACT.d4 = {
+  day:"Day 4", title:"Petty cash and the payables control account",
+  lede:"Two drills from Module 4: an imprest cash count, and deciding what belongs in the trade payables ledger control account.",
+  instr:"Part A: enter the analysis totals and the month-end figures. Part B: decide whether each item enters the control account, and on which side.",
+  parts:[
+    { kind:"numeric", title:"Part A: petty cash imprest of RM250, Syarikat Cahaya Lampu, November", pts:1,
+      preamble:"Vouchers: postage RM23.50; courier RM18.00; taxi RM32.00; e-hailing RM27.50; printer paper and pens RM41.00; refreshments RM36.00; cleaning supplies RM19.00. Cash counted on 30 November: RM53.00.",
+      rows:[
+        ["Postage and courier total (RM)",41.50,"RM23.50 + RM18.00"],
+        ["Travel total (RM)",59.50,"RM32.00 + RM27.50"],
+        ["Stationery total (RM)",41.00,"Printer paper and pens"],
+        ["Sundry total (RM)",55.00,"RM36.00 refreshments + RM19.00 cleaning"],
+        ["Total payments (RM)",197.00,"The four analysis columns added together"],
+        ["Cash that should be in the box (RM)",53.00,"RM250.00 imprest less RM197.00 paid out, which agrees with the count"],
+        ["Reimbursement due on 1 December (RM)",197.00,"Under the imprest system the reimbursement equals the amount spent, restoring the float to RM250"]
+      ]},
+    { kind:"select3", title:"Part B: does it enter the trade payables ledger control account?", pts:1,
+      options:["Yes, debit side","Yes, credit side","No, excluded"],
+      rows:[
+        ["Credit purchases of goods for resale","Yes, credit side","Credit purchases increase the amount owed to suppliers."],
+        ["Cash purchases","No, excluded","Nothing was ever owed to a supplier."],
+        ["Trade discount shown in the day book","No, excluded","Trade discount is never recorded in the ledger; the day book total is already net."],
+        ["Discount received","Yes, debit side","It reduces the amount owed, so it is debited, like a payment."],
+        ["Returns outwards","Yes, debit side","Returning goods reduces the amount owed."],
+        ["Payments to suppliers by cheque","Yes, debit side","Payment reduces the amount owed."],
+        ["Petty cash payment for postage","No, excluded","A small cash expense, not a payment to a credit supplier."],
+        ["Van bought on credit from a motor dealer","No, excluded","The dealer is an other payable, not a trade payable."]
+      ]}
+  ]
+};
+
+/* ---------- Day 5: bank reconciliation ---------- */
+ACT.d5 = {
+  day:"Day 5", title:"Bank reconciliation workbench",
+  lede:"Syarikat Mutiara, November. The cash book shows a debit balance of RM2,860. The bank statement shows RM4,163.",
+  instr:"Part A: decide what each finding is. Part B: work through the figures. Update the cash book first, then reconcile it to the bank statement.",
+  parts:[
+    { kind:"select3", title:"Part A: cash book update, or reconciling item?", pts:1,
+      options:["Update the cash book","Reconciling item"],
+      rows:[
+        ["Bank charges of RM42 appear on the bank statement only","Update the cash book","The business did not know about the charge until the statement arrived."],
+        ["A standing order for insurance of RM210 appears on the bank statement only","Update the cash book","The bank has paid it; the cash book must catch up."],
+        ["A credit transfer of RM1,150 from a customer appears on the bank statement only","Update the cash book","Money received that the business had not yet recorded."],
+        ["A cheque for RM380 from a customer was returned unpaid","Update the cash book","The earlier receipt must be reversed and the customer's debt reinstated."],
+        ["A cheque payment of RM675 was entered in the cash book as RM765","Update the cash book","An error in the business's own records, so the cash book is corrected."],
+        ["Cheques totalling RM1,625 entered on 29 November are not on the statement","Reconciling item","Unpresented cheques: a timing difference, not an error."],
+        ["Cash of RM930 paid in on 30 November is not on the statement","Reconciling item","An uncredited lodgement: the bank has not processed it yet."]
+      ]},
+    { kind:"numeric", title:"Part B: the figures", pts:1,
+      preamble:"Start from the cash book balance of RM2,860 (debit). Deductions reduce it; the cheque entered as RM765 instead of RM675 overstated the payment by RM90.",
+      rows:[
+        ["Adjusted cash book balance (RM)",3468,"2,860 + 1,150 credit transfer + 90 error correction - 42 charges - 210 standing order - 380 dishonoured cheque"],
+        ["Add unpresented cheques (RM)",1625,"RM1,240 + RM385"],
+        ["Less uncredited lodgement (RM)",930,"Cash paid in on 30 November"],
+        ["Balance as per bank statement (RM)",4163,"3,468 + 1,625 - 930, which agrees with the statement"]
+      ]}
+  ]
+};
+
+/* ---------- Timed quiz ---------- */
+ACT.quiz = {
+  day:"Review", title:"Timed quiz, Days 1 to 5",
+  lede:"Fifteen questions in eighteen minutes, the same pace as the examination: 1.2 minutes per mark.",
+  kind:"quiz", minutes:18,
+  qs:[
+    ["The accounting equation is:",["Assets = Capital - Liabilities","Assets = Capital + Liabilities","Capital = Assets + Liabilities","Liabilities = Assets + Capital"],1,"Everything the business owns is financed either by the owner or by outsiders."],
+    ["Recording an expense in the period it is incurred rather than paid applies the:",["Prudence concept","Business entity concept","Accruals concept","Materiality concept"],2,"Accruals matches income and expenses to the period they relate to."],
+    ["An increase in a liability is recorded as a:",["Debit","Credit"],1,"Liability, capital and income accounts increase on the credit side."],
+    ["A credit balance on the Bank account represents:",["Cash at bank","A bank overdraft","Bank interest received","A debtor"],1,"Payments have exceeded receipts, so the business owes the bank."],
+    ["Goods taken by the owner for personal use are recorded as:",["Dr Drawings, Cr Sales","Dr Drawings, Cr Purchases","Dr Purchases, Cr Drawings","Dr Sales, Cr Drawings"],1,"No sale has taken place, so the cost is removed from Purchases."],
+    ["Which balance appears in the debit column of a trial balance?",["Capital","Sales","Drawings","Bank loan"],2,"Drawings reduce capital but carry a debit balance."],
+    ["List price RM3,500 with 20 per cent trade discount. The net amount is:",["RM700","RM2,800","RM3,300","RM4,200"],1,"RM3,500 x 80 per cent."],
+    ["Trade discount is given for:",["Early payment","Buying in bulk or as a trade customer","Returning goods","Paying in cash"],1,"Early payment earns cash discount instead."],
+    ["The Purchases Day Book records:",["All purchases","Credit purchases of goods for resale","Cash purchases","Purchases of non-current assets"],1,"Cash purchases go to the cash book; assets go through the journal."],
+    ["The total of the Returns Outwards Day Book is posted to the:",["Debit of Purchases Returns","Credit of Purchases Returns","Credit of Purchases","Debit of Sales Returns"],1,"Individual amounts are debited to each supplier's account."],
+    ["Under the imprest system the reimbursement equals:",["The imprest amount","The balance left in the box","The total payments made","A fixed monthly sum"],2,"That restores the float to the same fixed amount."],
+    ["Which item is excluded from the trade payables ledger control account?",["Returns outwards","Cash purchases","Discount received","Payments by cheque"],1,"No amount was ever owed to a supplier."],
+    ["Bank charges shown only on the bank statement require the cash book balance to be:",["Increased","Decreased","Left unchanged","Reconciled only"],1,"The bank has taken money the business had not recorded."],
+    ["An unpresented cheque is a cheque that:",["Was received but not banked","Was issued but has not yet cleared the bank","Was dishonoured","Was never recorded"],1,"It is a timing difference, added when moving from the cash book to the statement."],
+    ["A dishonoured cheque from a customer is recorded as:",["Dr Bank, Cr Customer","Dr Customer, Cr Bank","Dr Bad debts, Cr Bank","Dr Bank, Cr Sales"],1,"The customer still owes the money, so the debt is reinstated."]
+  ]
+};
+
+const ORDER = [["d1","Day 1"],["d2","Day 2"],["d3","Day 3"],["d4","Day 4"],["d5","Day 5"],["quiz","Timed quiz"]];
+const scores = {};
+let current = "d1";
+
+/* ============================ HELPERS ============================ */
+const el = (t,a={},...k)=>{const n=document.createElement(t);
+  for(const[p,v] of Object.entries(a)){ if(p==="class")n.className=v; else if(p==="html")n.innerHTML=v; else if(p.startsWith("on"))n.addEventListener(p.slice(2),v); else n.setAttribute(p,v);}
+  k.flat().forEach(c=>n.append(c&&c.nodeType?c:document.createTextNode(c==null?"":c))); return n;};
+const money = n => n.toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const near = (a,b)=>Math.abs(a-b)<0.005;
+
+function setScore(key,got,max){ scores[key]={got,max}; drawNav(); }
+
+function drawNav(){
+  const nav=document.getElementById("nav"); nav.innerHTML="";
+  ORDER.forEach(([k,label])=>{
+    const s=scores[k];
+    const b=el("button",{class:"navbtn",type:"button","aria-current":String(k===current),
+      onclick:()=>{current=k; render();}}, el("span",{},label+": "+ACT[k].title.toLowerCase()),
+      el("span",{class:"sc"}, s?`${s.got}/${s.max}`:""));
+    nav.append(b);
+  });
+}
+
+function verdictBox(){ return el("div",{class:"verdict",role:"status"}); }
+function showVerdict(v,ok,text){ v.className="verdict show "+(ok?"good":"bad"); v.textContent=text; }
+
+function controls(onCheck,onReset){
+  return el("div",{class:"bar"},
+    el("button",{class:"btn",type:"button",onclick:onCheck},"Check my answers"),
+    el("button",{class:"btn ghost",type:"button",onclick:onReset},"Clear and try again"));
+}
+
+/* ============================ RENDERERS ============================ */
+
+function partSelect(part,store){           // single dropdown per row
+  const tb=el("tbody");
+  part.rows.forEach((r,i)=>{
+    const sel=el("select",{"aria-label":"Answer for row "+(i+1)}, el("option",{value:""},"Choose..."),
+      ...part.options.map(o=>el("option",{value:o},o)));
+    const fb=el("span",{class:"fb"});
+    store.push({get:()=>sel.value, right:r[1], fb, row:null, why:r[2]});
+    const tr=el("tr",{}, el("td",{"data-l":"Situation"},r[0]), el("td",{"data-l":"Your answer"},sel,fb));
+    store[store.length-1].row=tr; tb.append(tr);
+  });
+  return el("table",{}, el("caption",{},part.title),
+    el("thead",{},el("tr",{},el("th",{},"Situation"),el("th",{},"Your answer"))), tb);
+}
+
+function partSelect3(part,store){          // dropdown, shorter item text
+  const tb=el("tbody");
+  part.rows.forEach((r,i)=>{
+    const sel=el("select",{"aria-label":"Answer for row "+(i+1)}, el("option",{value:""},"Choose..."),
+      ...part.options.map(o=>el("option",{value:o},o)));
+    const fb=el("span",{class:"fb"});
+    const tr=el("tr",{}, el("td",{"data-l":"Item"},r[0]), el("td",{"data-l":"Your answer"},sel,fb));
+    store.push({get:()=>sel.value,right:r[1],fb,row:tr,why:r[2]}); tb.append(tr);
+  });
+  return el("table",{}, el("caption",{},part.title),
+    el("thead",{},el("tr",{},el("th",{},"Item"),el("th",{},"Your answer"))), tb);
+}
+
+function partDrCr(part,store){
+  const tb=el("tbody");
+  part.rows.forEach((r,i)=>{
+    const mk=lbl=>el("select",{"aria-label":lbl+" for row "+(i+1)},el("option",{value:""},"Choose..."),
+      ...part.options.map(o=>el("option",{value:o},o)));
+    const d=mk("Account debited"), c=mk("Account credited");
+    const fb=el("span",{class:"fb"});
+    const tr=el("tr",{}, el("td",{"data-l":"Transaction"},r[0],fb),
+      el("td",{"data-l":"Debited"},d), el("td",{"data-l":"Credited"},c));
+    store.push({pair:true,getD:()=>d.value,getC:()=>c.value,rD:r[1],rC:r[2],fb,row:tr,why:r[3]});
+    tb.append(tr);
+  });
+  return el("table",{}, el("caption",{},part.title),
+    el("thead",{},el("tr",{},el("th",{},"Transaction"),el("th",{},"Account debited"),el("th",{},"Account credited"))), tb);
+}
+
+function partNumeric(part,store){
+  const tb=el("tbody");
+  part.rows.forEach((r,i)=>{
+    const inp=el("input",{type:"text",class:"num","aria-label":r[0],inputmode:"decimal"});
+    const fb=el("span",{class:"fb"});
+    const tr=el("tr",{}, el("td",{"data-l":"Figure required"},r[0],fb), el("td",{"data-l":"Your answer",class:"num"},inp));
+    store.push({num:true,get:()=>inp.value,right:r[1],fb,row:tr,why:r[2]}); tb.append(tr);
+  });
+  const t=el("table",{}, el("caption",{},part.title),
+    el("thead",{},el("tr",{},el("th",{},"Figure required"),el("th",{class:"num"},"Your answer"))), tb);
+  return part.preamble ? el("div",{},el("p",{class:"instr"},part.preamble),t) : t;
+}
+
+function gradeStore(store,v,key){
+  let got=0,max=0;
+  store.forEach(s=>{
+    s.row.className=""; s.fb.className="fb"; s.fb.textContent="";
+    if(s.pair){
+      max+=2;
+      const dOK=s.getD()===s.rD, cOK=s.getC()===s.rC;
+      got+=(dOK?1:0)+(cOK?1:0);
+      if(dOK&&cOK){s.row.className="ok"; s.fb.textContent=s.why;}
+      else{s.row.className="no"; s.fb.className="fb bad";
+        s.fb.textContent=`Debit ${s.rD}, credit ${s.rC}. ${s.why}`;}
+    } else if(s.num){
+      max+=1;
+      const val=parseFloat(String(s.get()).replace(/[, ]/g,""));
+      const ok=!isNaN(val)&&near(val,s.right);
+      if(ok){got++; s.row.className="ok"; s.fb.textContent=s.why;}
+      else{s.row.className="no"; s.fb.className="fb bad"; s.fb.textContent=`RM${money(s.right)}. ${s.why}`;}
+    } else {
+      max+=1;
+      const ok=s.get()===s.right;
+      if(ok){got++; s.row.className="ok"; s.fb.textContent=s.why;}
+      else{s.row.className="no"; s.fb.className="fb bad"; s.fb.textContent=`${s.right}. ${s.why}`;}
+    }
+  });
+  const pc=Math.round(got/max*100);
+  showVerdict(v,pc>=60,`${got} out of ${max} (${pc} per cent). ${pc>=90?"Distinction standard. Move on.":pc>=60?"A pass, but read the notes on the rows you missed.":"Below the pass mark of 60 per cent. Work through the red rows with the trainer before continuing."}`);
+  setScore(key,got,max);
+}
+
+function renderParts(a,key){
+  const m=document.getElementById("main"); m.innerHTML="";
+  m.append(el("p",{class:"eyebrow"},a.day), el("h2",{},a.title), el("p",{class:"lede"},a.lede));
+  if(a.instr) m.append(el("p",{class:"instr"},a.instr));
+  const v=verdictBox(); m.append(v);
+  const store=[];
+  (a.parts||[a]).forEach(part=>{
+    const f={select:partSelect,select3:partSelect3,drcr:partDrCr,numeric:partNumeric}[part.kind];
+    m.append(f(part,store));
+  });
+  m.append(controls(()=>gradeStore(store,v,key),()=>render()));
+}
+
+/* ---------- trial balance ---------- */
+function renderTB(a,key){
+  const m=document.getElementById("main"); m.innerHTML="";
+  m.append(el("p",{class:"eyebrow"},a.day), el("h2",{},a.title), el("p",{class:"lede"},a.lede), el("p",{class:"instr"},a.instr));
+  const v=verdictBox(); m.append(v);
+  const tb=el("tbody"); const store=[];
+  const totals=el("div",{class:"totals"},
+    el("span",{class:"msg"},"Place every balance, then enter capital."),
+    el("span",{}, el("span",{class:"lbl"},"Debit RM"), el("span",{id:"tdr"},"0.00")),
+    el("span",{}, el("span",{class:"lbl"},"Credit RM"), el("span",{id:"tcr"},"0.00")));
+
+  function recalc(){
+    let dr=0,cr=0;
+    store.forEach(s=>{ const side=s.get(); if(side==="Dr")dr+=s.amt; else if(side==="Cr")cr+=s.amt; });
+    const cap=parseFloat(String(capIn.value).replace(/[, ]/g,"")); 
+    if(!isNaN(cap)) cr+=cap;
+    document.getElementById("tdr").textContent=money(dr);
+    document.getElementById("tcr").textContent=money(cr);
+    const agree = dr>0 && near(dr,cr);
+    totals.classList.toggle("agree",agree);
+    totals.querySelector(".msg").textContent = agree
+      ? "Both sides agree. Check each balance is on the side you intended."
+      : "Place every balance, then enter capital.";
+  }
+
+  a.rows.forEach((r,i)=>{
+    const sel=el("select",{"aria-label":"Side for "+r[0],onchange:recalc},
+      el("option",{value:""},"Choose..."),el("option",{value:"Dr"},"Debit"),el("option",{value:"Cr"},"Credit"));
+    const fb=el("span",{class:"fb"});
+    const tr=el("tr",{}, el("td",{"data-l":"Account"},r[0],fb),
+      el("td",{"data-l":"Amount RM",class:"num"},money(r[1])), el("td",{"data-l":"Side"},sel));
+    store.push({get:()=>sel.value,right:r[2],amt:r[1],fb,row:tr,name:r[0]}); tb.append(tr);
+  });
+
+  const capIn=el("input",{type:"text",class:"num","aria-label":"Capital amount",inputmode:"decimal",oninput:recalc});
+  const capFb=el("span",{class:"fb"});
+  tb.append(el("tr",{}, el("td",{"data-l":"Account"},"Capital (missing figure)",capFb),
+    el("td",{"data-l":"Amount RM",class:"num"},capIn), el("td",{"data-l":"Side"},"Credit")));
+
+  m.append(el("table",{},el("caption",{},"Sri Murni Trading, trial balance at 31 December"),
+    el("thead",{},el("tr",{},el("th",{},"Account"),el("th",{class:"num"},"Amount RM"),el("th",{},"Debit or credit"))),tb));
+
+  function check(){
+    let got=0,max=store.length+1;
+    store.forEach(s=>{ s.row.className=""; s.fb.className="fb"; s.fb.textContent="";
+      if(s.get()===s.right){got++; s.row.className="ok";}
+      else{s.row.className="no"; s.fb.className="fb bad"; s.fb.textContent=(s.right==="Dr"?"Debit balance.":"Credit balance.");}
+    });
+    const cap=parseFloat(String(capIn.value).replace(/[, ]/g,""));
+    capFb.className="fb";
+    if(!isNaN(cap)&&near(cap,a.capital)){got++; capFb.textContent="Correct: total debits RM"+money(a.target)+" less the other credits.";}
+    else{capFb.className="fb bad"; capFb.textContent="Capital is RM"+money(a.capital)+": debit column RM"+money(a.target)+" less the other credit balances of RM48,400.";}
+    const pc=Math.round(got/max*100);
+    showVerdict(v,pc>=60,`${got} out of ${max} (${pc} per cent). ${a.hint}`);
+    setScore(key,got,max);
+  }
+  m.append(controls(check,()=>render()),totals);
+  recalc();
+}
+
+/* ---------- day book ---------- */
+function renderDayBook(a,key){
+  const m=document.getElementById("main"); m.innerHTML="";
+  m.append(el("p",{class:"eyebrow"},a.day), el("h2",{},a.title), el("p",{class:"lede"},a.lede), el("p",{class:"instr"},a.instr));
+  const v=verdictBox(); m.append(v);
+  const tb=el("tbody"); const store=[];
+  a.rows.forEach((r,i)=>{
+    const sel=el("select",{"aria-label":"Where recorded, row "+(i+1)},el("option",{value:""},"Choose..."),
+      ...a.options.map(o=>el("option",{value:o},o)));
+    const amt=el("input",{type:"text",class:"num","aria-label":"Net amount, row "+(i+1),inputmode:"decimal"});
+    const fb=el("span",{class:"fb"});
+    const tr=el("tr",{}, el("td",{"data-l":"Date"},r[0]), el("td",{"data-l":"Document"},r[1],fb),
+      el("td",{"data-l":"Recorded in"},sel), el("td",{"data-l":"Net amount RM",class:"num"},amt));
+    store.push({getS:()=>sel.value,getA:()=>amt.value,rS:r[2],rA:r[3],fb,row:tr,why:r[4]}); tb.append(tr);
+  });
+  m.append(el("table",{},el("caption",{},"Kedai Buku Ilmu, March"),
+    el("thead",{},el("tr",{},el("th",{},"Date"),el("th",{},"Document"),el("th",{},"Recorded in"),el("th",{class:"num"},"Net amount RM"))),tb));
+
+  const totIn=el("input",{type:"text",class:"num","aria-label":"Day book total",inputmode:"decimal"});
+  const totFb=el("span",{class:"fb"});
+  m.append(el("table",{},el("tbody",{},el("tr",{},
+    el("td",{"data-l":"Required"},a.totalLabel,totFb), el("td",{"data-l":"Total RM",class:"num"},totIn)))));
+
+  function check(){
+    let got=0,max=store.length*2+1;
+    store.forEach(s=>{
+      s.row.className=""; s.fb.className="fb"; s.fb.textContent="";
+      const sOK=s.getS()===s.rS;
+      const raw=String(s.getA()).replace(/[, ]/g,"").trim();
+      const aOK = s.rA===null ? raw==="" : (!isNaN(parseFloat(raw))&&near(parseFloat(raw),s.rA));
+      got+=(sOK?1:0)+(aOK?1:0);
+      if(sOK&&aOK){s.row.className="ok"; s.fb.textContent=s.why;}
+      else{s.row.className="no"; s.fb.className="fb bad";
+        s.fb.textContent=(sOK?"":`Belongs in: ${s.rS}. `)+(s.rA===null?"Leave the amount blank. ":`Net amount RM${money(s.rA)}. `)+s.why;}
+    });
+    const t=parseFloat(String(totIn.value).replace(/[, ]/g,""));
+    totFb.className="fb";
+    if(!isNaN(t)&&near(t,a.total)){got++; totFb.textContent="Correct, and this single figure is debited to Purchases.";}
+    else{totFb.className="fb bad"; totFb.textContent=`RM${money(a.total)}: 1,350 + 1,980 + 3,000. Only the credit purchases of goods for resale are included.`;}
+    const pc=Math.round(got/max*100);
+    showVerdict(v,pc>=60,`${got} out of ${max} (${pc} per cent). The two excluded documents are where most marks are lost.`);
+    setScore(key,got,max);
+  }
+  m.append(controls(check,()=>render()));
+}
+
+/* ---------- quiz ---------- */
+let timerId=null;
+function renderQuiz(a,key){
+  if(timerId){clearInterval(timerId); timerId=null;}
+  const m=document.getElementById("main"); m.innerHTML="";
+  m.append(el("p",{class:"eyebrow"},a.day), el("h2",{},a.title), el("p",{class:"lede"},a.lede));
+  const start=el("div",{});
+  const timeLbl=el("span",{class:"timer"},String(a.minutes)+":00");
+  const v=verdictBox();
+  const form=el("div",{});
+  const picks=[];
+
+  a.qs.forEach((q,i)=>{
+    const box=el("div",{class:"quizq"});
+    box.append(el("p",{},`${i+1}. ${q[0]}`));
+    q[1].forEach((opt,j)=>{
+      const id=`q${i}o${j}`;
+      box.append(el("label",{class:"opt",for:id},
+        el("input",{type:"radio",name:"q"+i,id,value:String(j)}), opt));
+    });
+    const fb=el("span",{class:"fb"}); box.append(fb);
+    picks.push({i,right:q[2],fb,box,why:q[3]});
+    form.append(box);
+  });
+
+  function finish(auto){
+    if(timerId){clearInterval(timerId); timerId=null;}
+    let got=0;
+    picks.forEach(p=>{
+      const sel=document.querySelector(`input[name="q${p.i}"]:checked`);
+      p.fb.className="fb";
+      if(sel && Number(sel.value)===p.right){got++; p.fb.textContent="Correct. "+p.why;}
+      else{p.fb.className="fb bad";
+        p.fb.textContent=`Correct answer: ${a.qs[p.i][1][p.right]}. ${p.why}`;}
+      p.box.querySelectorAll("input").forEach(r=>r.disabled=true);
+    });
+    const pc=Math.round(got/a.qs.length*100);
+    const grade = pc>=90?"Distinction standard":pc>=75?"Merit standard":pc>=60?"Pass standard":"Below the pass mark";
+    showVerdict(v,pc>=60,`${auto?"Time is up. ":""}${got} out of ${a.qs.length} (${pc} per cent). ${grade} against the IAB grade boundaries.`);
+    setScore(key,got,a.qs.length);
+    m.querySelector("#finishBtn").disabled=true;
+  }
+
+  function begin(){
+    start.remove();
+    let left=a.minutes*60;
+    m.append(el("div",{class:"bar"},el("strong",{},"Time remaining: "),timeLbl,
+      el("button",{class:"btn",type:"button",id:"finishBtn",onclick:()=>finish(false)},"Finish and mark")), v, form,
+      el("p",{class:"instr"},"Closed book. A silent calculator is allowed, as in the examination."));
+    timerId=setInterval(()=>{
+      left--;
+      const mm=Math.floor(left/60), ss=String(left%60).padStart(2,"0");
+      timeLbl.textContent=`${mm}:${ss}`;
+      timeLbl.classList.toggle("low",left<=120);
+      if(left<=0) finish(true);
+    },1000);
+  }
+
+  start.append(el("p",{class:"instr"},"The timer starts when you select Start. Answer every question; there is no penalty for a wrong answer."),
+    el("button",{class:"btn",type:"button",onclick:begin},"Start the timer"));
+  m.append(start);
+}
+
+/* ============================ ROUTER ============================ */
+function render(){
+  if(timerId){clearInterval(timerId); timerId=null;}
+  const a=ACT[current];
+  if(a.kind==="tb") renderTB(a,current);
+  else if(a.kind==="daybook") renderDayBook(a,current);
+  else if(a.kind==="quiz") renderQuiz(a,current);
+  else renderParts(a,current);
+  drawNav();
+  window.scrollTo(0,0);
+}
+drawNav(); render();
+</script>
+</body>
+</html>
